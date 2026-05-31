@@ -34,7 +34,7 @@ enum Config {
 
 // Single-file entry point (no @main needed for swiftc compilation).
 let app = NSApplication.shared
-app.setActivationPolicy(.prohibited)   // no Dock icon, no menu bar entry
+app.setActivationPolicy(.accessory)    // no Dock icon; allows menu bar item
 let delegate = AppDelegate()
 app.delegate = delegate
 app.run()
@@ -47,10 +47,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var monitor: NWPathMonitor?
     private var isShowingWeb = false
 
+    private var statusItem: NSStatusItem?
+    private var statusMenuItem: NSMenuItem?
+
     func applicationDidFinishLaunching(_: Notification) {
         applyStaticWallpaper()
         rebuildWindows()
         startNetworkMonitor()
+        setupMenuBar()
 
         NotificationCenter.default.addObserver(
             self,
@@ -58,6 +62,48 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             name: NSApplication.didChangeScreenParametersNotification,
             object: nil
         )
+    }
+
+    // MARK: Menu bar
+
+    private func setupMenuBar() {
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        statusItem?.button?.image = NSImage(systemSymbolName: "globe", accessibilityDescription: "WebWallpaper")
+        rebuildMenu(online: false)
+    }
+
+    private func rebuildMenu(online: Bool) {
+        let menu = NSMenu()
+
+        let header = NSMenuItem(title: "WebWallpaper", action: nil, keyEquivalent: "")
+        header.isEnabled = false
+        menu.addItem(header)
+
+        menu.addItem(.separator())
+
+        let status = NSMenuItem(
+            title: online ? "● Connected" : "○ Offline",
+            action: nil,
+            keyEquivalent: ""
+        )
+        status.isEnabled = false
+        statusMenuItem = status
+        menu.addItem(status)
+
+        menu.addItem(.separator())
+        menu.addItem(NSMenuItem(title: "Reload", action: #selector(reloadWallpaper), keyEquivalent: "r"))
+        menu.addItem(.separator())
+        menu.addItem(NSMenuItem(title: "Quit WebWallpaper", action: #selector(quitApp), keyEquivalent: "q"))
+
+        statusItem?.menu = menu
+    }
+
+    @objc private func reloadWallpaper() {
+        windows.values.forEach { $0.reload() }
+    }
+
+    @objc private func quitApp() {
+        NSApplication.shared.terminate(nil)
     }
 
     // MARK: Screen management
@@ -103,6 +149,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard online != isShowingWeb else { return }
         isShowingWeb = online
         windows.values.forEach { online ? $0.show() : $0.hide() }
+        statusMenuItem?.title = online ? "● Connected" : "○ Offline"
     }
 
     // MARK: Static wallpaper
@@ -156,18 +203,21 @@ final class WallpaperWindow: NSWindow, WKNavigationDelegate {
 
     func show() {
         if webView.url != nil {
-            // Page already loaded from a previous show — reveal immediately.
             orderFront(nil)
         } else {
             pendingShow = true
             loadSite()
-            // Window stays hidden until didFinish fires.
         }
     }
 
     func hide() {
         pendingShow = false
         orderOut(nil)
+    }
+
+    func reload() {
+        pendingShow = true
+        loadSite()
     }
 
     private func loadSite() {

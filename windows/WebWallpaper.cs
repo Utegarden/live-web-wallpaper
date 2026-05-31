@@ -57,8 +57,8 @@ static class Win32
     [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int cmd);
     [DllImport("user32.dll")] public static extern bool SystemParametersInfo(uint action, uint param, string? pvParam, uint winIni);
 
-    public const int SW_HIDE              = 0;
-    public const int SW_SHOW              = 5;
+    public const int SW_HIDE               = 0;
+    public const int SW_SHOW               = 5;
     public const uint SPI_SETDESKWALLPAPER = 0x0014;
     public const uint SPIF_UPDATEINIFILE   = 0x01;
     public const uint SPIF_SENDCHANGE      = 0x02;
@@ -71,6 +71,9 @@ sealed class WallpaperApp
 {
     private readonly List<WallpaperWindow> windows = new();
     private bool isShowingWeb = false;
+
+    private NotifyIcon? trayIcon;
+    private ToolStripMenuItem? statusItem;
 
     public void Start()
     {
@@ -96,6 +99,8 @@ sealed class WallpaperApp
             windows.Add(w);
         }
 
+        SetupTray();
+
         // WinForms timer fires on the UI thread — no cross-thread marshalling needed.
         var timer = new System.Windows.Forms.Timer { Interval = 2000 };
         timer.Tick += (_, _) => Apply(IsConnected());
@@ -104,12 +109,58 @@ sealed class WallpaperApp
         Apply(IsConnected());
     }
 
+    // MARK: System tray
+
+    private void SetupTray()
+    {
+        statusItem = new ToolStripMenuItem("○ Offline") { Enabled = false };
+
+        var menu = new ContextMenuStrip();
+        var title = menu.Items.Add("WebWallpaper");
+        title.Enabled = false;
+        menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add(statusItem);
+        menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add("Reload", null, (_, _) => Reload());
+        menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add("Quit", null, (_, _) => { trayIcon?.Dispose(); Application.Exit(); });
+
+        trayIcon = new NotifyIcon
+        {
+            Icon = CreateTrayIcon(),
+            Text = "WebWallpaper",
+            ContextMenuStrip = menu,
+            Visible = true,
+        };
+    }
+
+    private void Reload()
+    {
+        foreach (var w in windows) w.ReloadWallpaper();
+    }
+
+    private static Icon CreateTrayIcon()
+    {
+        var bmp = new Bitmap(16, 16);
+        using (var g = Graphics.FromImage(bmp))
+        {
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            g.Clear(Color.Transparent);
+            g.FillEllipse(new SolidBrush(Color.FromArgb(30, 144, 255)), 1, 1, 14, 14);
+        }
+        return Icon.FromHandle(bmp.GetHicon());
+    }
+
+    // MARK: Network
+
     private void Apply(bool online)
     {
         if (online == isShowingWeb) return;
         isShowingWeb = online;
         foreach (var w in windows)
             if (online) w.ShowWallpaper(); else w.HideWallpaper();
+        if (statusItem is not null)
+            statusItem.Text = online ? "● Connected" : "○ Offline";
     }
 
     private static bool IsConnected()
@@ -125,6 +176,8 @@ sealed class WallpaperApp
         }
         return false;
     }
+
+    // MARK: Static wallpaper
 
     private static void ApplyStaticWallpaper()
     {
@@ -192,7 +245,6 @@ sealed class WallpaperWindow : Form
     {
         if (navDone)
         {
-            // Page already loaded — reveal with no flash.
             Win32.ShowWindow(Handle, Win32.SW_SHOW);
         }
         else
@@ -200,7 +252,6 @@ sealed class WallpaperWindow : Form
             pendingShow = true;
             if (webView.CoreWebView2 is not null)
                 webView.CoreWebView2.Navigate(Config.WebsiteUrl);
-            // else: OnHandleCreated will navigate once WebView2 finishes init.
         }
     }
 
@@ -208,6 +259,14 @@ sealed class WallpaperWindow : Form
     {
         pendingShow = false;
         Win32.ShowWindow(Handle, Win32.SW_HIDE);
+    }
+
+    public void ReloadWallpaper()
+    {
+        navDone = false;
+        pendingShow = true;
+        if (webView.CoreWebView2 is not null)
+            webView.CoreWebView2.Navigate(Config.WebsiteUrl);
     }
 
     private void OnNavCompleted(object? sender, CoreWebView2NavigationCompletedEventArgs e)
