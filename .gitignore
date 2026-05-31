@@ -1,0 +1,8 @@
+# macOS
+mac/WebWallpaper
+mac/*.log
+
+# Windows
+windows/bin/
+windows/obj/
+windows/*.log
