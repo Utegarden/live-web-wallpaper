@@ -11,7 +11,7 @@
   &nbsp;
   <a href="#"><img src="https://img.shields.io/badge/Swift-5.9%2B-F05138?style=flat-square&logo=swift&logoColor=white"/></a>
   &nbsp;
-  <a href="#"><img src="https://img.shields.io/badge/.NET-8-512BD4?style=flat-square&logo=dotnet&logoColor=white"/></a>
+  <a href="#"><img src="https://img.shields.io/badge/.NET-9-512BD4?style=flat-square&logo=dotnet&logoColor=white"/></a>
   &nbsp;
   <a href="#"><img src="https://img.shields.io/badge/license-MIT-22c55e?style=flat-square"/></a>
 </div>
@@ -56,11 +56,11 @@ xcode-select --install
 
 **Windows**
 - Windows 10 or 11
-- .NET 8 SDK
+- .NET 9 SDK
 - Microsoft Edge / WebView2 Runtime *(pre-installed on Windows 10 21H2+ and all Windows 11)*
 
 ```powershell
-winget install Microsoft.DotNet.SDK.8
+winget install Microsoft.DotNet.SDK.9
 ```
 
 </td>

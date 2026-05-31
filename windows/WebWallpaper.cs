@@ -34,6 +34,11 @@ internal static class Program
     [STAThread]
     static void Main()
     {
+        // Must be called before any window is created.
+        // This makes all Win32 coordinate APIs return physical pixels,
+        // so our child window is sized to cover the full physical screen
+        // rather than the DPI-scaled logical area.
+        Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
         new WallpaperApp().Start();
@@ -56,9 +61,20 @@ static class Win32
     [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr hWnd, int x, int y, int w, int h, bool repaint);
     [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int cmd);
     [DllImport("user32.dll")] public static extern bool SystemParametersInfo(uint action, uint param, string? pvParam, uint winIni);
+    [DllImport("user32.dll")] public static extern int  GetWindowLong(IntPtr hWnd, int nIndex);
+    [DllImport("user32.dll")] public static extern int  SetWindowLong(IntPtr hWnd, int nIndex, int dwNewLong);
+    [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndAfter, int x, int y, int cx, int cy, uint flags);
 
     public const int SW_HIDE               = 0;
     public const int SW_SHOW               = 5;
+    public const int GWL_EXSTYLE           = -20;
+    public const int WS_EX_NOACTIVATE      = 0x08000000;
+    public const int WS_EX_TOOLWINDOW      = 0x00000080;
+    public const int WS_EX_TRANSPARENT     = 0x00000020;
+    public const uint SWP_NOMOVE           = 0x0002;
+    public const uint SWP_NOSIZE           = 0x0001;
+    public const uint SWP_NOACTIVATE       = 0x0010;
+    public static readonly IntPtr HWND_BOTTOM = new(1);
     public const uint SPI_SETDESKWALLPAPER = 0x0014;
     public const uint SPIF_UPDATEINIFILE   = 0x01;
     public const uint SPIF_SENDCHANGE      = 0x02;
@@ -79,18 +95,41 @@ sealed class WallpaperApp
     {
         ApplyStaticWallpaper();
 
-        // The WorkerW trick: message Progman to expose a WorkerW layer that sits
+        // Try the WorkerW trick: message Progman to expose a WorkerW layer that sits
         // between the raw desktop wallpaper and the icons, then parent our windows into it.
-        IntPtr workerW = GetOrCreateWorkerW();
+        IntPtr workerW  = GetOrCreateWorkerW();
+        // Find whichever top-level window owns SHELLDLL_DefView (the icon container).
+        // Used as a z-order anchor when WorkerW embedding is unavailable.
+        IntPtr iconOwner = GetIconOwner();
 
         foreach (Screen screen in Screen.AllScreens)
         {
-            var w = new WallpaperWindow(screen);
+            bool embedded = false;
+
+            var w = new WallpaperWindow(screen, iconOwner);
             _ = w.Handle; // force handle creation → triggers WebView2 init
 
             if (workerW != IntPtr.Zero)
             {
+                // screen.Bounds is now in physical pixels (PerMonitorV2 DPI mode).
+                // Stretch the WorkerW to cover the full screen — on Windows 11
+                // the embedded WorkerW may start at 0×0 size.
+                Win32.MoveWindow(workerW,
+                    screen.Bounds.X, screen.Bounds.Y,
+                    screen.Bounds.Width, screen.Bounds.Height, true);
                 Win32.SetParent(w.Handle, workerW);
+                Win32.MoveWindow(w.Handle, 0, 0,
+                    screen.Bounds.Width, screen.Bounds.Height, true);
+                embedded = true;
+            }
+
+            if (!embedded)
+            {
+                // Fallback: no WorkerW — apply extended styles so the window
+                // doesn't steal focus, appear in the taskbar, or block clicks.
+                int exStyle = Win32.GetWindowLong(w.Handle, Win32.GWL_EXSTYLE);
+                Win32.SetWindowLong(w.Handle, Win32.GWL_EXSTYLE,
+                    exStyle | Win32.WS_EX_NOACTIVATE | Win32.WS_EX_TOOLWINDOW | Win32.WS_EX_TRANSPARENT);
                 Win32.MoveWindow(w.Handle,
                     screen.Bounds.X, screen.Bounds.Y,
                     screen.Bounds.Width, screen.Bounds.Height, true);
@@ -189,20 +228,48 @@ sealed class WallpaperApp
 
     private static IntPtr GetOrCreateWorkerW()
     {
-        // Sending 0x052C to Progman makes Windows spawn a WorkerW window layer.
         IntPtr progman = Win32.FindWindow("Progman", null);
+        // The 0xD/0x1 variant is required on some Windows 11 builds to actually
+        // spawn the WorkerW layer; sending both variants covers all known versions.
+        Win32.SendMessageTimeout(progman, 0x052C, new IntPtr(0xD), new IntPtr(0x1), 0, 1000, out _);
         Win32.SendMessageTimeout(progman, 0x052C, IntPtr.Zero, IntPtr.Zero, 0, 1000, out _);
 
         IntPtr workerW = IntPtr.Zero;
-        Win32.EnumWindows((hWnd, _) =>
+        // Strategy 1: top-level WorkerW sibling of the icon container (classic layout).
+        for (int i = 0; i < 3 && workerW == IntPtr.Zero; i++)
         {
-            // The target WorkerW is the sibling of the window that owns SHELLDLL_DefView.
-            if (Win32.FindWindowEx(hWnd, IntPtr.Zero, "SHELLDLL_DefView", null) != IntPtr.Zero)
-                workerW = Win32.FindWindowEx(IntPtr.Zero, hWnd, "WorkerW", null);
-            return true;
-        }, IntPtr.Zero);
+            if (i > 0) System.Threading.Thread.Sleep(300);
+            Win32.EnumWindows((hWnd, _) =>
+            {
+                if (Win32.FindWindowEx(hWnd, IntPtr.Zero, "SHELLDLL_DefView", null) != IntPtr.Zero)
+                    workerW = Win32.FindWindowEx(IntPtr.Zero, hWnd, "WorkerW", null);
+                return true;
+            }, IntPtr.Zero);
+        }
+
+        // Strategy 2: on some Windows 11 builds, 0x052C places the embedding WorkerW
+        // *inside* Progman as a child rather than as a top-level sibling.
+        if (workerW == IntPtr.Zero)
+            workerW = Win32.FindWindowEx(progman, IntPtr.Zero, "WorkerW", null);
 
         return workerW;
+    }
+
+    // Returns the top-level window that owns the desktop icon list (SHELLDLL_DefView).
+    // This is used as a z-order anchor so our fallback window sits just below the icons.
+    private static IntPtr GetIconOwner()
+    {
+        IntPtr result = IntPtr.Zero;
+        Win32.EnumWindows((hWnd, _) =>
+        {
+            if (Win32.FindWindowEx(hWnd, IntPtr.Zero, "SHELLDLL_DefView", null) != IntPtr.Zero)
+            {
+                result = hWnd;
+                return false; // stop enumeration
+            }
+            return true;
+        }, IntPtr.Zero);
+        return result;
     }
 }
 
@@ -212,11 +279,13 @@ sealed class WallpaperApp
 sealed class WallpaperWindow : Form
 {
     private readonly WebView2 webView = new() { Dock = DockStyle.Fill };
+    private readonly IntPtr _iconOwner;
     private bool pendingShow = false;
     private bool navDone = false;
 
-    public WallpaperWindow(Screen screen)
+    public WallpaperWindow(Screen screen, IntPtr iconOwner)
     {
+        _iconOwner = iconOwner;
         Controls.Add(webView);
         FormBorderStyle = FormBorderStyle.None;
         Bounds = screen.Bounds;
@@ -246,6 +315,7 @@ sealed class WallpaperWindow : Form
         if (navDone)
         {
             Win32.ShowWindow(Handle, Win32.SW_SHOW);
+            PushBehindIcons();
         }
         else
         {
@@ -277,7 +347,19 @@ sealed class WallpaperWindow : Form
         {
             navDone = true;
             Win32.ShowWindow(Handle, Win32.SW_SHOW);
+            PushBehindIcons();
         }
+    }
+
+    // Place this window just below the icon-owning window in Z-order.
+    // If the icon owner isn't known (e.g. unusual desktop config), fall back to HWND_BOTTOM.
+    // This is a no-op when the window is already embedded in WorkerW via SetParent,
+    // but harmless to call in that case too.
+    private void PushBehindIcons()
+    {
+        IntPtr anchor = _iconOwner != IntPtr.Zero ? _iconOwner : Win32.HWND_BOTTOM;
+        Win32.SetWindowPos(Handle, anchor, 0, 0, 0, 0,
+            Win32.SWP_NOMOVE | Win32.SWP_NOSIZE | Win32.SWP_NOACTIVATE);
     }
 
     // Block Alt+F4 and other user-driven close events.
