@@ -1,0 +1,189 @@
+<svg width="820" height="160" viewBox="0 0 820 160" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="0" gradientUnits="objectBoundingBox">
+      <stop offset="0%"   stop-color="#0d1117"/>
+      <stop offset="100%" stop-color="#0c1e35"/>
+    </linearGradient>
+
+    <radialGradient id="globeFill" cx="38%" cy="35%" r="68%" gradientUnits="objectBoundingBox">
+      <stop offset="0%"   stop-color="#0d2847"/>
+      <stop offset="100%" stop-color="#050c18"/>
+    </radialGradient>
+
+    <!-- Soft glow used on globe border and pulse ring -->
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+
+    <!-- Clips content to the globe circle -->
+    <clipPath id="gc">
+      <circle cx="652" cy="82" r="66"/>
+    </clipPath>
+
+  </defs>
+
+  <!-- ── Background ──────────────────────────────────────────────── -->
+  <rect width="820" height="160" fill="url(#bg)" rx="8"/>
+
+  <!-- ── Flowing current lines (full width) ────────────────────── -->
+
+  <!-- row 1  y≈16 -->
+  <path d="M 0,16 Q 110,8  220,16 Q 340,24 460,14 Q 580,6  700,16 Q 770,22 820,14"
+        fill="none" stroke="#0a2840" stroke-width="0.8" stroke-dasharray="18 14" opacity="0.45">
+    <animate attributeName="stroke-dashoffset" from="0" to="-32" dur="6.2s" repeatCount="indefinite"/>
+  </path>
+
+  <!-- row 2  y≈30 -->
+  <path d="M 0,32 Q 120,24 240,32 Q 360,40 480,28 Q 600,18 720,30 Q 790,36 820,28"
+        fill="none" stroke="#0d3654" stroke-width="1.0" stroke-dasharray="24 16" opacity="0.50">
+    <animate attributeName="stroke-dashoffset" from="0" to="-40" dur="5.4s" repeatCount="indefinite"/>
+  </path>
+
+  <!-- row 3  y≈46 -->
+  <path d="M 0,48 Q 95,40  200,48 Q 320,56 445,42 Q 565,30 675,46 Q 760,54 820,44"
+        fill="none" stroke="#104a6e" stroke-width="1.2" stroke-dasharray="20 13" opacity="0.58">
+    <animate attributeName="stroke-dashoffset" from="0" to="-33" dur="4.8s" repeatCount="indefinite"/>
+  </path>
+
+  <!-- row 4  y≈62 -->
+  <path d="M 0,64 Q 105,54 225,64 Q 355,74 475,58 Q 595,44 700,62 Q 775,70 820,60"
+        fill="none" stroke="#155a82" stroke-width="1.4" stroke-dasharray="28 18" opacity="0.65">
+    <animate attributeName="stroke-dashoffset" from="0" to="-46" dur="4.1s" repeatCount="indefinite"/>
+  </path>
+
+  <!-- row 5  y≈78  (brightest centre line) -->
+  <path d="M 0,80 Q 100,70  215,80 Q 345,90 465,74 Q 585,60 695,78 Q 770,86 820,76"
+        fill="none" stroke="#1a78ae" stroke-width="1.6" stroke-dasharray="22 14" opacity="0.72">
+    <animate attributeName="stroke-dashoffset" from="0" to="-36" dur="3.7s" repeatCount="indefinite"/>
+  </path>
+
+  <!-- row 6  y≈96 -->
+  <path d="M 0,98 Q 105,88  225,98 Q 350,108 470,92 Q 590,78 700,96 Q 775,104 820,94"
+        fill="none" stroke="#176ea0" stroke-width="1.4" stroke-dasharray="26 16" opacity="0.65">
+    <animate attributeName="stroke-dashoffset" from="0" to="-42" dur="4.3s" repeatCount="indefinite"/>
+  </path>
+
+  <!-- row 7  y≈114 -->
+  <path d="M 0,114 Q 95,106 215,114 Q 340,122 460,108 Q 580,96 690,112 Q 765,120 820,110"
+        fill="none" stroke="#125c86" stroke-width="1.2" stroke-dasharray="20 13" opacity="0.56">
+    <animate attributeName="stroke-dashoffset" from="0" to="-33" dur="4.9s" repeatCount="indefinite"/>
+  </path>
+
+  <!-- row 8  y≈128 -->
+  <path d="M 0,130 Q 115,122 235,130 Q 360,138 480,124 Q 600,112 715,128 Q 780,134 820,126"
+        fill="none" stroke="#0d4066" stroke-width="1.0" stroke-dasharray="22 16" opacity="0.48">
+    <animate attributeName="stroke-dashoffset" from="0" to="-38" dur="5.6s" repeatCount="indefinite"/>
+  </path>
+
+  <!-- row 9  y≈146 -->
+  <path d="M 0,146 Q 110,138 230,146 Q 355,154 475,140 Q 595,128 710,144 Q 778,150 820,142"
+        fill="none" stroke="#0a2e4c" stroke-width="0.8" stroke-dasharray="16 13" opacity="0.40">
+    <animate attributeName="stroke-dashoffset" from="0" to="-29" dur="6.5s" repeatCount="indefinite"/>
+  </path>
+
+
+  <!-- ── Globe ───────────────────────────────────────────────────── -->
+
+  <!-- Base fill -->
+  <circle cx="652" cy="82" r="66" fill="url(#globeFill)"/>
+
+  <!-- Brighter current lines clipped inside the globe -->
+  <g clip-path="url(#gc)">
+
+    <path d="M 586,16 Q 620,8  652,16 Q 690,24 730,14 Q 760,6 790,14"
+          fill="none" stroke="#1e7ab8" stroke-width="1.0" stroke-dasharray="18 14" opacity="0.65">
+      <animate attributeName="stroke-dashoffset" from="0" to="-32" dur="6.2s" repeatCount="indefinite"/>
+    </path>
+
+    <path d="M 586,32 Q 624,24 652,32 Q 688,40 726,28 Q 758,18 790,28"
+          fill="none" stroke="#2284c4" stroke-width="1.1" stroke-dasharray="24 16" opacity="0.70">
+      <animate attributeName="stroke-dashoffset" from="0" to="-40" dur="5.4s" repeatCount="indefinite"/>
+    </path>
+
+    <path d="M 586,48 Q 618,40 652,48 Q 692,56 725,42 Q 758,30 790,44"
+          fill="none" stroke="#268ecf" stroke-width="1.3" stroke-dasharray="20 13" opacity="0.75">
+      <animate attributeName="stroke-dashoffset" from="0" to="-33" dur="4.8s" repeatCount="indefinite"/>
+    </path>
+
+    <path d="M 586,64 Q 620,54 652,64 Q 690,74 726,58 Q 758,44 790,60"
+          fill="none" stroke="#2a98da" stroke-width="1.5" stroke-dasharray="28 18" opacity="0.80">
+      <animate attributeName="stroke-dashoffset" from="0" to="-46" dur="4.1s" repeatCount="indefinite"/>
+    </path>
+
+    <path d="M 586,80 Q 620,70 652,80 Q 690,90 726,74 Q 758,60 790,76"
+          fill="none" stroke="#2ea2e4" stroke-width="1.7" stroke-dasharray="22 14" opacity="0.85">
+      <animate attributeName="stroke-dashoffset" from="0" to="-36" dur="3.7s" repeatCount="indefinite"/>
+    </path>
+
+    <path d="M 586,98 Q 620,88 652,98 Q 690,108 726,92 Q 758,78 790,94"
+          fill="none" stroke="#2a98da" stroke-width="1.5" stroke-dasharray="26 16" opacity="0.80">
+      <animate attributeName="stroke-dashoffset" from="0" to="-42" dur="4.3s" repeatCount="indefinite"/>
+    </path>
+
+    <path d="M 586,114 Q 618,106 652,114 Q 692,122 726,108 Q 758,96 790,110"
+          fill="none" stroke="#268ecf" stroke-width="1.3" stroke-dasharray="20 13" opacity="0.75">
+      <animate attributeName="stroke-dashoffset" from="0" to="-33" dur="4.9s" repeatCount="indefinite"/>
+    </path>
+
+    <path d="M 586,130 Q 620,122 652,130 Q 690,138 726,124 Q 758,112 790,126"
+          fill="none" stroke="#2284c4" stroke-width="1.1" stroke-dasharray="22 16" opacity="0.68">
+      <animate attributeName="stroke-dashoffset" from="0" to="-38" dur="5.6s" repeatCount="indefinite"/>
+    </path>
+
+    <path d="M 586,146 Q 620,138 652,146 Q 690,154 726,140 Q 758,128 790,142"
+          fill="none" stroke="#1e7ab8" stroke-width="0.9" stroke-dasharray="16 13" opacity="0.60">
+      <animate attributeName="stroke-dashoffset" from="0" to="-29" dur="6.5s" repeatCount="indefinite"/>
+    </path>
+
+    <!-- Latitude grid lines -->
+    <ellipse cx="652" cy="82" rx="66" ry="22" fill="none" stroke="white" stroke-width="0.4" opacity="0.18"/>
+    <ellipse cx="652" cy="62" rx="57" ry="14" fill="none" stroke="white" stroke-width="0.3" opacity="0.12"/>
+    <ellipse cx="652" cy="102" rx="57" ry="14" fill="none" stroke="white" stroke-width="0.3" opacity="0.12"/>
+
+    <!-- Prime meridian -->
+    <line x1="652" y1="16" x2="652" y2="148" stroke="white" stroke-width="0.4" opacity="0.15"/>
+    <!-- Second meridian (slightly curved with ellipse) -->
+    <ellipse cx="652" cy="82" rx="30" ry="66" fill="none" stroke="white" stroke-width="0.3" opacity="0.10"/>
+
+  </g>
+
+  <!-- Globe border with glow -->
+  <circle cx="652" cy="82" r="66" fill="none" stroke="#1e80c0" stroke-width="1.5"
+          opacity="0.75" filter="url(#glow)"/>
+
+  <!-- Pulse ring -->
+  <circle cx="652" cy="82" r="66" fill="none" stroke="#1e80c0" stroke-width="2">
+    <animate attributeName="r"            values="66;88"   dur="3s" repeatCount="indefinite"/>
+    <animate attributeName="stroke-width" values="2;0.4"   dur="3s" repeatCount="indefinite"/>
+    <animate attributeName="opacity"      values="0.65;0"  dur="3s" repeatCount="indefinite"/>
+  </circle>
+
+
+  <!-- ── Text ────────────────────────────────────────────────────── -->
+
+  <text x="48" y="66"
+        font-family="'Courier New', Courier, monospace"
+        font-size="30" font-weight="bold" letter-spacing="1"
+        fill="#f0f6fc">live-web-wallpaper</text>
+
+  <text x="50" y="92"
+        font-family="'Segoe UI', system-ui, -apple-system, sans-serif"
+        font-size="13.5" fill="#8b949e">
+    Turn any website into your desktop wallpaper — live.
+  </text>
+
+  <!-- Platform tags -->
+  <text x="50" y="130"
+        font-family="'Courier New', Courier, monospace"
+        font-size="12" fill="#58a6ff"> macOS</text>
+
+  <text x="106" y="130"
+        font-family="sans-serif" font-size="12" fill="#484f58">·</text>
+
+  <text x="118" y="130"
+        font-family="'Courier New', Courier, monospace"
+        font-size="12" fill="#58a6ff">Windows</text>
+
+</svg>
