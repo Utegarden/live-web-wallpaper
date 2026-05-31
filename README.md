@@ -1,19 +1,19 @@
 <div align="center">
-  <img src="assets/banner.svg" alt="live-web-wallpaper" width="100%"/>
+  <a href="#"><img src="assets/banner.svg" alt="live-web-wallpaper" width="100%"/></a>
 </div>
 
 <br/>
 
 <div align="center">
-  <img src="https://img.shields.io/badge/macOS-13%2B-black?style=flat-square&logo=apple&logoColor=white"/>
+  <a href="#"><img src="https://img.shields.io/badge/macOS-13%2B-black?style=flat-square&logo=apple&logoColor=white"/></a>
   &nbsp;
-  <img src="https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4?style=flat-square&logo=windows&logoColor=white"/>
+  <a href="#"><img src="https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4?style=flat-square&logo=windows&logoColor=white"/></a>
   &nbsp;
-  <img src="https://img.shields.io/badge/Swift-5.9%2B-F05138?style=flat-square&logo=swift&logoColor=white"/>
+  <a href="#"><img src="https://img.shields.io/badge/Swift-5.9%2B-F05138?style=flat-square&logo=swift&logoColor=white"/></a>
   &nbsp;
-  <img src="https://img.shields.io/badge/.NET-8-512BD4?style=flat-square&logo=dotnet&logoColor=white"/>
+  <a href="#"><img src="https://img.shields.io/badge/.NET-8-512BD4?style=flat-square&logo=dotnet&logoColor=white"/></a>
   &nbsp;
-  <img src="https://img.shields.io/badge/license-MIT-22c55e?style=flat-square"/>
+  <a href="#"><img src="https://img.shields.io/badge/license-MIT-22c55e?style=flat-square"/></a>
 </div>
 
 <br/>
